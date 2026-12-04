@@ -16,6 +16,7 @@ struct MouseButtonShortcutsSection: View {
     @AppStorage(DefaultsKey.mouseSpacesGestureEnabled) private var spacesEnabled = false
     @AppStorage(DefaultsKey.mouseSpacesGestureButton) private var spacesButton = 0
     @AppStorage(DefaultsKey.mouseSpacesGestureFollowsDrag) private var spacesFollowsDrag = false
+    @AppStorage(DefaultsKey.mouseSpacesGestureLocksPointer) private var spacesLocksPointer = true
 
     @State private var mappings = MouseButtonShortcutSupport.decode(
         UserDefaults.standard.dictionary(forKey: DefaultsKey.mouseButtonShortcuts) as? [String: String])
@@ -99,6 +100,22 @@ struct MouseButtonShortcutsSection: View {
                         Spacer(minLength: 12)
                         Toggle(text.spacesFollowsDragLabel, isOn: $spacesFollowsDrag)
                             .labelsHidden()
+                    }
+                    // Only the live pan (macOS 27 and later) holds the pointer;
+                    // the keyboard-shortcut gesture leaves it alone.
+                    if MouseSpacesPan.isAvailable {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(text.spacesLocksPointerLabel)
+                                Text(text.spacesLocksPointerCaption)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 12)
+                            Toggle(text.spacesLocksPointerLabel, isOn: $spacesLocksPointer)
+                                .labelsHidden()
+                        }
                     }
                     if !spacesCommandsAreReachable {
                         Text(text.spacesShortcutsOffNote)
@@ -266,7 +283,9 @@ struct MouseButtonShortcutsSection: View {
     /// four commands the drag asks for. With all four switched off there is
     /// nothing left to press, which is worth saying out loud.
     private var spacesCommandsAreReachable: Bool {
-        SpaceWindowBridge.spaceShortcut(.left) != nil
+        // The live pan drives the Dock directly and needs no shortcut.
+        MouseSpacesPan.isAvailable
+            || SpaceWindowBridge.spaceShortcut(.left) != nil
             || SpaceWindowBridge.spaceShortcut(.right) != nil
             || SpaceWindowBridge.overviewShortcut(.missionControl) != nil
             || SpaceWindowBridge.overviewShortcut(.appExpose) != nil

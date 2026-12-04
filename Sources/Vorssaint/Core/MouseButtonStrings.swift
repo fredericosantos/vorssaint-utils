@@ -41,6 +41,8 @@ struct MouseButtonFeatureStrings {
     let spacesCaptureExists: String
     let spacesFollowsDragLabel: String
     let spacesFollowsDragCaption: String
+    let spacesLocksPointerLabel: String
+    let spacesLocksPointerCaption: String
 }
 
 extension FeatureStrings {
@@ -99,7 +101,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "That input cannot be held for a drag. Use the middle button or an extra button.",
         spacesCaptureExists: "That button already has a shortcut. Pick another one.",
         spacesFollowsDragLabel: "Spaces follow the drag",
-        spacesFollowsDragCaption: "Dragging right brings the Space on the left, the way a trackpad swipe carries it along with your fingers."
+        spacesFollowsDragCaption: "Dragging right brings the Space on the left, the way a trackpad swipe carries it along with your fingers.",
+        spacesLocksPointerLabel: "Keep the pointer still while swiping",
+        spacesLocksPointerCaption: "While the Spaces slide, the pointer stays where it was, then eases back to full speed, the way it does after a trackpad swipe."
     )
 
     static let ptBR = MouseButtonFeatureStrings(
@@ -135,7 +139,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "Esse controle não dá para segurar e arrastar. Use o botão central ou um botão extra.",
         spacesCaptureExists: "Esse botão já tem um atalho. Escolha outro.",
         spacesFollowsDragLabel: "Espaços acompanham o arrasto",
-        spacesFollowsDragCaption: "Arrastar para a direita traz o Espaço da esquerda, como um deslize no trackpad leva o Espaço junto com os dedos."
+        spacesFollowsDragCaption: "Arrastar para a direita traz o Espaço da esquerda, como um deslize no trackpad leva o Espaço junto com os dedos.",
+        spacesLocksPointerLabel: "Manter o ponteiro parado ao deslizar",
+        spacesLocksPointerCaption: "Enquanto os Espaços deslizam, o ponteiro fica onde estava e depois volta aos poucos à velocidade normal, como depois de um deslize no trackpad."
     )
 
     static let tr = MouseButtonFeatureStrings(
@@ -171,7 +177,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "Bu giriş basılı tutulup sürüklenemez. Orta düğmeyi veya ek bir düğmeyi kullanın.",
         spacesCaptureExists: "Bu düğmenin zaten bir kısayolu var. Başka bir düğme seçin.",
         spacesFollowsDragLabel: "Alanlar sürüklemeyi izler",
-        spacesFollowsDragCaption: "Sağa sürüklemek soldaki Alanı getirir; izleme dörtgeninde kaydırmanın Alanı parmaklarınızla birlikte taşıması gibi."
+        spacesFollowsDragCaption: "Sağa sürüklemek soldaki Alanı getirir; izleme dörtgeninde kaydırmanın Alanı parmaklarınızla birlikte taşıması gibi.",
+        spacesLocksPointerLabel: "Kaydırırken imleci sabit tut",
+        spacesLocksPointerCaption: "Alanlar kayarken imleç yerinde kalır, ardından izleme dörtgenindeki bir kaydırmadan sonra olduğu gibi yavaşça normal hızına döner."
     )
 
     static let ru = MouseButtonFeatureStrings(
@@ -207,7 +215,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "Этот элемент нельзя удерживать для перетаскивания. Используйте среднюю или дополнительную кнопку.",
         spacesCaptureExists: "У этой кнопки уже есть сочетание. Выберите другую.",
         spacesFollowsDragLabel: "Рабочие столы следуют за перетаскиванием",
-        spacesFollowsDragCaption: "Перетаскивание вправо открывает рабочий стол слева, как жест на трекпаде уводит его вместе с пальцами."
+        spacesFollowsDragCaption: "Перетаскивание вправо открывает рабочий стол слева, как жест на трекпаде уводит его вместе с пальцами.",
+        spacesLocksPointerLabel: "Не двигать указатель во время жеста",
+        spacesLocksPointerCaption: "Пока рабочие столы сдвигаются, указатель остаётся на месте, а затем плавно возвращается к обычной скорости, как после жеста на трекпаде."
     )
 
     static let es = MouseButtonFeatureStrings(
@@ -243,7 +253,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "Esa entrada no se puede mantener pulsada para arrastrar. Usa el botón central o un botón extra.",
         spacesCaptureExists: "Ese botón ya tiene un atajo. Elige otro.",
         spacesFollowsDragLabel: "Los Espacios siguen el arrastre",
-        spacesFollowsDragCaption: "Arrastrar a la derecha trae el Espacio de la izquierda, igual que un deslizamiento en el trackpad lo lleva con tus dedos."
+        spacesFollowsDragCaption: "Arrastrar a la derecha trae el Espacio de la izquierda, igual que un deslizamiento en el trackpad lo lleva con tus dedos.",
+        spacesLocksPointerLabel: "Mantener el puntero quieto al deslizar",
+        spacesLocksPointerCaption: "Mientras se deslizan los Espacios, el puntero se queda donde estaba y luego recupera poco a poco su velocidad normal, como tras un gesto en el trackpad."
     )
 
     static let sk = MouseButtonFeatureStrings(
@@ -279,7 +291,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "Tento vstup nemožno podržať pre presunutie. Použite stredné alebo extra tlačidlo.",
         spacesCaptureExists: "Toto tlačidlo už má skratku. Vyberte iné.",
         spacesFollowsDragLabel: "Plochy sledujú presun",
-        spacesFollowsDragCaption: "Presunutie doprava privedie plochu vľavo, rovnako ako ju ťah po trackpade unáša spolu s vašimi prstami."
+        spacesFollowsDragCaption: "Presunutie doprava privedie plochu vľavo, rovnako ako ju ťah po trackpade unáša spolu s vašimi prstami.",
+        spacesLocksPointerLabel: "Pri ťahu nechať ukazovateľ na mieste",
+        spacesLocksPointerCaption: "Kým sa plochy posúvajú, ukazovateľ zostane na mieste a potom sa postupne vráti na bežnú rýchlosť, ako po ťahu po trackpade."
     )
 
     static let de = MouseButtonFeatureStrings(
@@ -315,7 +329,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "Diese Eingabe lässt sich nicht gedrückt halten und ziehen. Verwende die mittlere Maustaste oder eine Zusatztaste.",
         spacesCaptureExists: "Diese Taste hat schon einen Kurzbefehl. Wähle eine andere.",
         spacesFollowsDragLabel: "Spaces folgen der Ziehbewegung",
-        spacesFollowsDragCaption: "Nach rechts ziehen holt den Space links daneben, so wie eine Streichbewegung auf dem Trackpad ihn mit den Fingern mitnimmt."
+        spacesFollowsDragCaption: "Nach rechts ziehen holt den Space links daneben, so wie eine Streichbewegung auf dem Trackpad ihn mit den Fingern mitnimmt.",
+        spacesLocksPointerLabel: "Zeiger beim Wischen festhalten",
+        spacesLocksPointerCaption: "Während die Spaces gleiten, bleibt der Zeiger, wo er war, und kehrt dann allmählich zur vollen Geschwindigkeit zurück, wie nach einer Streichbewegung auf dem Trackpad."
     )
 
     static let fr = MouseButtonFeatureStrings(
@@ -351,7 +367,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "Cette commande ne peut pas être maintenue pour un glissement. Utilisez le bouton du milieu ou un bouton supplémentaire.",
         spacesCaptureExists: "Ce bouton a déjà un raccourci. Choisissez-en un autre.",
         spacesFollowsDragLabel: "Les espaces suivent le glissement",
-        spacesFollowsDragCaption: "Glisser vers la droite amène l’espace de gauche, comme un balayage sur le trackpad qui l’emporte avec les doigts."
+        spacesFollowsDragCaption: "Glisser vers la droite amène l’espace de gauche, comme un balayage sur le trackpad qui l’emporte avec les doigts.",
+        spacesLocksPointerLabel: "Garder le pointeur immobile pendant le balayage",
+        spacesLocksPointerCaption: "Pendant que les espaces glissent, le pointeur reste où il était, puis retrouve peu à peu sa vitesse normale, comme après un balayage sur le trackpad."
     )
 
     static let it = MouseButtonFeatureStrings(
@@ -387,7 +405,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "Questo comando non si può tenere premuto per trascinare. Usa il pulsante centrale o un pulsante extra.",
         spacesCaptureExists: "Quel pulsante ha già un’abbreviazione. Scegline un altro.",
         spacesFollowsDragLabel: "Gli Spazi seguono il trascinamento",
-        spacesFollowsDragCaption: "Trascinare a destra porta lo Spazio di sinistra, come uno scorrimento sul trackpad che lo trascina con le dita."
+        spacesFollowsDragCaption: "Trascinare a destra porta lo Spazio di sinistra, come uno scorrimento sul trackpad che lo trascina con le dita.",
+        spacesLocksPointerLabel: "Tieni fermo il puntatore durante lo scorrimento",
+        spacesLocksPointerCaption: "Mentre gli Spazi scorrono, il puntatore resta dov’era, poi torna gradualmente alla velocità normale, come dopo uno scorrimento sul trackpad."
     )
 
     static let ja = MouseButtonFeatureStrings(
@@ -423,7 +443,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "この入力は押したままドラッグできません。中央ボタンまたは拡張ボタンを使ってください。",
         spacesCaptureExists: "そのボタンにはすでにショートカットがあります。別のボタンを選んでください。",
         spacesFollowsDragLabel: "スペースがドラッグに追従",
-        spacesFollowsDragCaption: "右にドラッグすると左のスペースが現れます。トラックパッドのスワイプが指と一緒にスペースを動かすのと同じ向きです。"
+        spacesFollowsDragCaption: "右にドラッグすると左のスペースが現れます。トラックパッドのスワイプが指と一緒にスペースを動かすのと同じ向きです。",
+        spacesLocksPointerLabel: "スワイプ中はポインタを止める",
+        spacesLocksPointerCaption: "スペースが動いている間はポインタがその場にとどまり、その後トラックパッドのスワイプ後と同じように徐々に通常の速度に戻ります。"
     )
 
     static let ko = MouseButtonFeatureStrings(
@@ -459,7 +481,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "이 입력은 누른 채 드래그할 수 없습니다. 가운데 버튼이나 추가 버튼을 사용하세요.",
         spacesCaptureExists: "그 버튼에는 이미 단축키가 있습니다. 다른 버튼을 고르세요.",
         spacesFollowsDragLabel: "스페이스가 드래그를 따라감",
-        spacesFollowsDragCaption: "오른쪽으로 드래그하면 왼쪽 스페이스가 나타납니다. 트랙패드 쓸어넘기기가 손가락과 함께 스페이스를 옮기는 방향과 같습니다."
+        spacesFollowsDragCaption: "오른쪽으로 드래그하면 왼쪽 스페이스가 나타납니다. 트랙패드 쓸어넘기기가 손가락과 함께 스페이스를 옮기는 방향과 같습니다.",
+        spacesLocksPointerLabel: "쓸어넘기는 동안 포인터 고정",
+        spacesLocksPointerCaption: "스페이스가 움직이는 동안 포인터는 제자리에 있고, 이후 트랙패드 쓸어넘기기 후처럼 서서히 원래 속도로 돌아옵니다."
     )
 
     static let zhHans = MouseButtonFeatureStrings(
@@ -495,7 +519,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "该输入无法按住拖动。请使用鼠标中键或额外按键。",
         spacesCaptureExists: "该按键已设有快捷键。请换一个。",
         spacesFollowsDragLabel: "桌面跟着拖动走",
-        spacesFollowsDragCaption: "向右拖动会带来左边的桌面，就像在触控板上滑动时桌面跟着手指移动一样。"
+        spacesFollowsDragCaption: "向右拖动会带来左边的桌面，就像在触控板上滑动时桌面跟着手指移动一样。",
+        spacesLocksPointerLabel: "滑动时固定指针",
+        spacesLocksPointerCaption: "桌面滑动时指针停在原处，之后像在触控板上滑动后那样逐渐恢复正常速度。"
     )
 
     static let zhTW = MouseButtonFeatureStrings(
@@ -531,7 +557,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "此操作無法按住拖曳。請使用滑鼠中鍵或額外按鍵。",
         spacesCaptureExists: "該按鍵已設有快速鍵。請換一個。",
         spacesFollowsDragLabel: "桌面跟著拖曳走",
-        spacesFollowsDragCaption: "向右拖曳會帶來左邊的桌面，就像在觸控式軌跡板上滑動時桌面跟著手指移動一樣。"
+        spacesFollowsDragCaption: "向右拖曳會帶來左邊的桌面，就像在觸控式軌跡板上滑動時桌面跟著手指移動一樣。",
+        spacesLocksPointerLabel: "滑動時固定指標",
+        spacesLocksPointerCaption: "桌面滑動時指標停在原處，之後像在觸控式軌跡板上滑動後那樣逐漸恢復正常速度。"
     )
 
     static let zhHK = MouseButtonFeatureStrings(
@@ -567,7 +595,9 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "此操作無法按住拖曳。請使用滑鼠中鍵或額外按鍵。",
         spacesCaptureExists: "該按鍵已設有快捷鍵。請換一個。",
         spacesFollowsDragLabel: "桌面跟著拖曳走",
-        spacesFollowsDragCaption: "向右拖曳會帶來左邊的桌面，就像在觸控式軌跡板上滑動時桌面跟著手指移動一樣。"
+        spacesFollowsDragCaption: "向右拖曳會帶來左邊的桌面，就像在觸控式軌跡板上滑動時桌面跟著手指移動一樣。",
+        spacesLocksPointerLabel: "滑動時固定指標",
+        spacesLocksPointerCaption: "桌面滑動時指標停在原處，之後像在觸控式軌跡板上滑動後那樣逐漸恢復正常速度。"
     )
     static let uk = MouseButtonFeatureStrings(
         pageTitle: "Клавіатурні скорочення кнопок миші",
@@ -602,6 +632,8 @@ extension MouseButtonFeatureStrings {
         spacesCaptureUnsupported: "Це введення не можна утримувати для перетягування. Використовуйте середню або додаткову кнопку.",
         spacesCaptureExists: "Ця кнопка вже має клавіатурне скорочення. Виберіть іншу.",
         spacesFollowsDragLabel: "Space слідує за перетягуванням",
-        spacesFollowsDragCaption: "Перетягування вправо підтягує Space ліворуч, як на трекпеді, коли робочий стіл слідує за пальцем."
+        spacesFollowsDragCaption: "Перетягування вправо підтягує Space ліворуч, як на трекпеді, коли робочий стіл слідує за пальцем.",
+        spacesLocksPointerLabel: "Не рухати вказівник під час жесту",
+        spacesLocksPointerCaption: "Поки робочі столи зсуваються, вказівник лишається на місці, а потім плавно повертається до звичайної швидкості, як після жесту на трекпеді."
     )
 }

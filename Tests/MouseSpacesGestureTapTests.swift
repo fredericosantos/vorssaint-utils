@@ -50,6 +50,24 @@ enum MouseSpacesGestureTapTests {
         func handleSideWheel(_ event: CGEvent) -> Unmanaged<CGEvent>? { Unmanaged.passUnretained(event) }
         func post(_ shortcut: GlobalShortcut) {}
         func perform(_ action: MouseSpacesGestureSupport.Action) { actions.append(action) }
+        // The live pan's boundary: what the handler asked of the Dock.
+        var spacesPanAvailable = false
+        var panRefused = false
+        var pansBegun: [MouseSpacesGestureSupport.Axis] = []
+        var panPushes: [CGVector] = []
+        var pansEnded = 0
+        var panLive = false
+        func beginSpacesPan(_ axis: MouseSpacesGestureSupport.Axis) -> Bool {
+            guard !panRefused else { return false }
+            pansBegun.append(axis)
+            panLive = true
+            return true
+        }
+        func pushSpacesPan(dx: CGFloat, dy: CGFloat) { panPushes.append(CGVector(dx: dx, dy: dy)) }
+        func endSpacesPan(animated: Bool) {
+            if panLive { pansEnded += 1 }
+            panLive = false
+        }
         func recordReplay(_ event: CGEvent) { replayed.append(event) }
     }
 
@@ -121,6 +139,64 @@ enum MouseSpacesGestureTapTests {
                     && drag.consumedButtons.isEmpty,
                          "middle-button \(action) consumes the complete drag without a stray click")
         }
+
+        // MARK: Live pan (macOS 27 and later)
+
+        func pan() -> Service {
+            let service = service()
+            service.spacesPanAvailable = true
+            return service
+        }
+        func drag(_ service: Service, dx: Int64, dy: Int64, point: CGPoint = .zero) -> Bool {
+            let moved = event(.otherMouseDragged, point: point)
+            moved.setIntegerValueField(.mouseEventDeltaX, value: dx)
+            moved.setIntegerValueField(.mouseEventDeltaY, value: dy)
+            return service.handle(proxy: nil, type: .otherMouseDragged, event: moved) != nil
+        }
+        let threshold = Int64(MouseSpacesPanSupport.swipeThreshold)
+
+        let swipe = pan()
+        suite.expect(!passes(.otherMouseDown, through: swipe)
+                && !drag(swipe, dx: threshold - 1, dy: 0) && swipe.pansBegun.isEmpty
+                && !drag(swipe, dx: 1, dy: 0) && swipe.pansBegun == [.horizontal]
+                && swipe.consumedButtons.contains(2),
+                     "a live pan begins the moment the drag crosses the swipe distance, with no hold to wait out")
+        suite.expect(!drag(swipe, dx: 30, dy: 4) && swipe.panPushes == [CGVector(dx: -30, dy: 4)],
+                     "the plain direction pushes the desk against the hand, as the shortcut gesture does")
+        suite.expect(!passes(.otherMouseUp, through: swipe) && swipe.pansEnded == 1
+                && swipe.replayed.isEmpty && swipe.actions.isEmpty && swipe.consumedButtons.isEmpty,
+                     "releasing a live pan ends it and swallows the whole press, with no keyboard shortcut")
+
+        let follow = pan()
+        defaults.set(true, forKey: DefaultsKey.mouseSpacesGestureFollowsDrag)
+        _ = passes(.otherMouseDown, through: follow)
+        defaults.set(false, forKey: DefaultsKey.mouseSpacesGestureFollowsDrag)
+        _ = drag(follow, dx: 0, dy: -threshold)
+        _ = drag(follow, dx: 12, dy: -20)
+        suite.expect(follow.pansBegun == [.vertical] && follow.panPushes == [CGVector(dx: 12, dy: -20)],
+                     "an upward swipe pans Mission Control, and Spaces that follow the drag keep the hand's direction")
+
+        let click = pan()
+        suite.expect(!passes(.otherMouseDown, through: click)
+                && !drag(click, dx: 30, dy: 30) && !drag(click, dx: 30, dy: 30)
+                && passes(.otherMouseUp, through: click)
+                && click.pansBegun.isEmpty && click.replayed.count == 1 && click.pansEnded == 0,
+                     "a short or diagonal drag never pans, so the press goes back as a click")
+
+        let refused = pan()
+        refused.panRefused = true
+        suite.expect(!passes(.otherMouseDown, through: refused)
+                && !drag(refused, dx: threshold, dy: 0,
+                          point: CGPoint(x: MouseSpacesGestureSupport.spaceStep, y: 0))
+                && refused.actions == [.spaceRight],
+                     "a display the pan cannot read falls back to the shortcut gesture within the same press")
+
+        let stale = pan()
+        _ = passes(.otherMouseDown, through: stale)
+        _ = drag(stale, dx: threshold, dy: 0)
+        _ = passes(.otherMouseDown, through: stale)
+        suite.expect(stale.pansEnded == 1,
+                     "a new press ends the pan of a press whose release never came")
 
         let capture = service()
         capture.setCapturing(true, forSpacesGesture: true)
