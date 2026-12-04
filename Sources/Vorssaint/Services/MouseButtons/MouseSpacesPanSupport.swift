@@ -60,11 +60,6 @@ enum MouseSpacesPanSupport {
     /// Step of a self-driven settle: the pace of a trackpad's own Dock swipe.
     static let settleFrame: TimeInterval = 0.004
 
-    /// After a locked swipe the pointer starts at this share of its speed...
-    static let fadeStartSpeed = 0.0
-    /// ...and eases back to full speed over this long.
-    static let fadeDuration: TimeInterval = 0.25
-
     /// A settle at `speed`, 1 (slowest) to 100 (the Dock's own): 0 s at 100
     /// up to 4 s at 1, quadratic so the fast end has fine steps.
     static func settleDuration(speed: Int) -> TimeInterval {
@@ -257,38 +252,5 @@ enum MouseSpacesPanSupport {
             let velocity = release.phase == .ended ? (offset > 0 ? 1 : -1) * dockSettleSpeed : 0
             return (frames, .post(Frame(phase: release.phase, progress: offset, velocity: velocity)))
         }
-    }
-
-    // MARK: - Pointer fade-in
-
-    /// Pointer speed, 0 to 1 of normal, `elapsed` into the fade after a
-    /// locked swipe: CSS ease-in from the start speed to full.
-    static func fadeSpeed(elapsed: TimeInterval) -> Double {
-        guard elapsed < fadeDuration else { return 1 }
-        let t = max(elapsed, 0) / fadeDuration
-        return fadeStartSpeed + (1 - fadeStartSpeed) * easeIn(t)
-    }
-
-    /// CSS `ease-in`, `cubic-bezier(0.42, 0, 1, 1)`, at time `x`.
-    static func easeIn(_ x: Double) -> Double {
-        let x = min(max(x, 0), 1)
-        let bezier = { (t: Double, p1: Double, p2: Double) -> Double in
-            let u = 1 - t
-            return 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t
-        }
-        // x(t) rises monotonically, so bisection finds the parameter for x.
-        var (low, high) = (0.0, 1.0)
-        for _ in 0..<40 {
-            let mid = (low + high) / 2
-            if bezier(mid, 0.42, 1) < x { low = mid } else { high = mid }
-        }
-        return bezier((low + high) / 2, 0, 1)
-    }
-
-    /// Where the pointer goes when a move from `from` that would reach
-    /// `reported` runs at `speed` of its distance.
-    static func scaledMove(from: CGPoint, to reported: CGPoint, speed: Double) -> CGPoint {
-        CGPoint(x: from.x + (reported.x - from.x) * speed,
-                y: from.y + (reported.y - from.y) * speed)
     }
 }

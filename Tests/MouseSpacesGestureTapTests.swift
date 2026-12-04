@@ -48,7 +48,8 @@ enum MouseSpacesGestureTapTests {
         func tearDownTap(replayPendingSpacesPress: Bool = true) {}
         func flushSpacesPress(proxy: CGEventTapProxy?, at point: CGPoint?) {}
         func handleSideWheel(_ event: CGEvent) -> Unmanaged<CGEvent>? { Unmanaged.passUnretained(event) }
-        func post(_ shortcut: GlobalShortcut) {}
+        var posted: [GlobalShortcut] = []
+        func post(_ shortcut: GlobalShortcut) { posted.append(shortcut) }
         func perform(_ action: MouseSpacesGestureSupport.Action) { actions.append(action) }
         // The live pan's boundary: what the handler asked of the Dock.
         var spacesPanAvailable = false
@@ -57,7 +58,8 @@ enum MouseSpacesGestureTapTests {
         var panPushes: [CGVector] = []
         var pansEnded = 0
         var panLive = false
-        func beginSpacesPan(_ axis: MouseSpacesGestureSupport.Axis) -> Bool {
+        func beginSpacesPan(_ axis: MouseSpacesGestureSupport.Axis,
+                            choices: MouseSpacesGestureSupport.Choices) -> Bool {
             guard !panRefused else { return false }
             pansBegun.append(axis)
             panLive = true
@@ -103,26 +105,57 @@ enum MouseSpacesGestureTapTests {
         suite.expect(MouseButtonShortcutSupport.claimsButton(2, defaults: defaults),
                      "an enabled middle-button Spaces binding claims the button")
         let tap = service()
-        suite.expect(!passes(.otherMouseDown, through: tap) && passes(.otherMouseUp, through: tap),
-                     "a short middle click holds its down and returns its release")
-        suite.expect(tap.replayed.count == 1 && tap.replayed[0].type == .otherMouseDown
-                && tap.replayed[0].getIntegerValueField(.mouseEventButtonNumber) == 2
-                && tap.actions.isEmpty,
-                     "a short middle click returns one middle down without switching Spaces")
-        if let replayed = tap.replayed.first {
-            suite.expect(tap.handle(proxy: nil, type: replayed.type, event: replayed) != nil
-                    && tap.spacesGesture == nil,
-                         "the returned middle down is not captured again")
-        }
+        suite.expect(!passes(.otherMouseDown, through: tap) && !passes(.otherMouseUp, through: tap)
+                && tap.actions == [.missionControl] && tap.replayed.isEmpty,
+                     "a short press is the gesture's click: Mission Control by default, and the app sees neither half")
+        let replayedPress = event(.otherMouseDown)
+        replayedPress.setIntegerValueField(.eventSourceUserData, value: Service.replayedPressMarker)
+        suite.expect(tap.handle(proxy: nil, type: .otherMouseDown, event: replayedPress) != nil
+                && tap.spacesGesture == nil,
+                     "a press this service handed back is not captured again")
 
         let nudge = service()
         let releasePoint = CGPoint(x: MouseSpacesGestureSupport.spaceStep - 1, y: 0)
         suite.expect(!passes(.otherMouseDown, through: nudge)
                 && !passes(.otherMouseDragged, through: nudge, point: releasePoint)
-                && passes(.otherMouseUp, through: nudge, point: releasePoint)
-                && nudge.actions.isEmpty && nudge.replayed.count == 1
-                && nudge.replayed.first?.location == releasePoint,
-                     "a middle drag below the threshold returns a complete click at the release point")
+                && !passes(.otherMouseUp, through: nudge, point: releasePoint)
+                && nudge.actions == [.missionControl] && nudge.replayed.isEmpty,
+                     "a drag below the threshold is still the gesture's click")
+
+        defaults.set("shortcut", forKey: DefaultsKey.mouseSpacesGestureClick)
+        let keyClick = service()
+        _ = passes(.otherMouseDown, through: keyClick)
+        _ = passes(.otherMouseUp, through: keyClick)
+        let combo = GlobalShortcut(keyCode: 11, modifiers: [.command])
+        defaults.set(combo.storageValue, forKey: DefaultsKey.mouseSpacesGestureClickShortcut)
+        _ = passes(.otherMouseDown, through: keyClick)
+        _ = passes(.otherMouseUp, through: keyClick)
+        suite.expect(keyClick.posted == [combo] && keyClick.actions.isEmpty,
+                     "a click set to a shortcut presses the recorded keys, and nothing while none is recorded")
+        defaults.set("appExpose", forKey: DefaultsKey.mouseSpacesGestureClick)
+        let exposeClick = service()
+        _ = passes(.otherMouseDown, through: exposeClick)
+        _ = passes(.otherMouseUp, through: exposeClick)
+        suite.expect(exposeClick.actions == [.appExpose], "a click can open App Exposé")
+        defaults.removeObject(forKey: DefaultsKey.mouseSpacesGestureClick)
+        defaults.removeObject(forKey: DefaultsKey.mouseSpacesGestureClickShortcut)
+
+        defaults.set("appExpose", forKey: DefaultsKey.mouseSpacesGestureUp)
+        defaults.set("none", forKey: DefaultsKey.mouseSpacesGestureDown)
+        let remapped = service()
+        _ = passes(.otherMouseDown, through: remapped)
+        _ = passes(.otherMouseDragged, through: remapped,
+                   point: CGPoint(x: 0, y: -MouseSpacesGestureSupport.overviewStep))
+        _ = passes(.otherMouseUp, through: remapped)
+        let quiet = service()
+        _ = passes(.otherMouseDown, through: quiet)
+        _ = passes(.otherMouseDragged, through: quiet,
+                   point: CGPoint(x: 0, y: MouseSpacesGestureSupport.overviewStep))
+        _ = passes(.otherMouseUp, through: quiet)
+        suite.expect(remapped.actions == [.appExpose] && quiet.actions.isEmpty,
+                     "each vertical direction opens what it was set to, or nothing")
+        defaults.removeObject(forKey: DefaultsKey.mouseSpacesGestureUp)
+        defaults.removeObject(forKey: DefaultsKey.mouseSpacesGestureDown)
 
         let gestures: [(CGPoint, MouseSpacesGestureSupport.Action)] = [
             (CGPoint(x: -MouseSpacesGestureSupport.spaceStep, y: 0), .spaceLeft),
@@ -179,9 +212,16 @@ enum MouseSpacesGestureTapTests {
         let click = pan()
         suite.expect(!passes(.otherMouseDown, through: click)
                 && !drag(click, dx: 30, dy: 30) && !drag(click, dx: 30, dy: 30)
-                && passes(.otherMouseUp, through: click)
-                && click.pansBegun.isEmpty && click.replayed.count == 1 && click.pansEnded == 0,
-                     "a short or diagonal drag never pans, so the press goes back as a click")
+                && !passes(.otherMouseUp, through: click)
+                && click.pansBegun.isEmpty && click.replayed.isEmpty && click.actions == [.missionControl],
+                     "a short or diagonal drag never pans, so the press is the gesture's click")
+
+        defaults.set("none", forKey: DefaultsKey.mouseSpacesGestureUp)
+        let noUp = pan()
+        _ = passes(.otherMouseDown, through: noUp)
+        _ = drag(noUp, dx: 0, dy: -threshold * 2)
+        suite.expect(noUp.pansBegun.isEmpty, "a direction set to nothing never starts a pan")
+        defaults.removeObject(forKey: DefaultsKey.mouseSpacesGestureUp)
 
         let refused = pan()
         refused.panRefused = true

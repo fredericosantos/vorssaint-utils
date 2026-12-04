@@ -2128,12 +2128,28 @@ enum PointerInputFeatureTests {
                     == .post(.init(phase: .ended, progress: 0.6, velocity: Pan.dockSettleSpeed)),
                "without a glide the Dock settles a committed swipe itself")
 
-        suite.expect(abs(Pan.fadeSpeed(elapsed: 0) - Pan.fadeStartSpeed) < 1e-6
-                && Pan.fadeSpeed(elapsed: Pan.fadeDuration) == 1
-                && abs(Pan.easeIn(0.5) - 0.3153) < 1e-3
-                && Pan.scaledMove(from: .init(x: 10, y: 10), to: .init(x: 30, y: 0), speed: 0.5)
-                    == CGPoint(x: 20, y: 5),
-               "after a locked swipe the pointer eases in from still to full speed")
+
+        typealias Gesture = MouseSpacesGestureSupport
+        suite.expect(Gesture.overviewProgress(handUp: 0.4, up: .missionControl, down: .appExpose) == 0.4
+                && Gesture.overviewProgress(handUp: -0.4, up: .missionControl, down: .appExpose) == -0.4
+                && Gesture.overviewProgress(handUp: 0.4, up: .appExpose, down: .missionControl) == -0.4
+                && Gesture.overviewProgress(handUp: -0.4, up: .missionControl, down: .missionControl) == 0.4
+                && Gesture.overviewProgress(handUp: -0.4, up: .missionControl, down: .nothing) == 0,
+               "each vertical side of the pan opens what it was set to, or stays shut")
+        let choiceDefaults = UserDefaults(suiteName: "com.vorssaint.tests.spaces-choices.\(UUID().uuidString)")!
+        suite.expect(Gesture.Choices(defaults: choiceDefaults) == Gesture.Choices()
+                && Gesture.Choices().up == .missionControl && Gesture.Choices().down == .appExpose
+                && Gesture.Choices().click == .missionControl,
+               "up opens Mission Control, down App Exposé and a click Mission Control unless set otherwise")
+        choiceDefaults.set("sideways", forKey: DefaultsKey.mouseSpacesGestureUp)
+        choiceDefaults.set("none", forKey: DefaultsKey.mouseSpacesGestureDown)
+        choiceDefaults.set("command:11", forKey: DefaultsKey.mouseSpacesGestureClickShortcut)
+        let read = Gesture.Choices(defaults: choiceDefaults)
+        suite.expect(read.up == .missionControl && read.down == .nothing
+                && read.clickShortcut == GlobalShortcut(keyCode: 11, modifiers: [.command])
+                && read.mapped(.appExpose) == nil && read.mapped(.missionControl) == .missionControl
+                && read.mapped(.spaceLeft) == .spaceLeft,
+               "stored choices are read back, and an unknown one falls back to its default")
 
         var bothAxes = MouseSpacesGestureSupport.Tracker(origin: .zero)
         suite.expect(bothAxes.advance(to: CGPoint(x: spaceStep, y: overviewStep * 2), now: 0) == .appExpose,
@@ -2194,9 +2210,8 @@ enum PointerInputFeatureTests {
                 && spacesServiceCode.contains("return armSpacesGesture(event, button: button)"),
                "the bound button's press is held back by the tap that already receives its drags")
         suite.expect(spacesServiceCode.contains("guard gesture.didFire else {")
-                && spacesServiceCode.contains(
-                    "replaySpacesPress(gesture.down, proxy: proxy, at: event.location)"),
-               "a press that never fired goes back, so a tap on that button keeps its ordinary click")
+                && spacesServiceCode.contains("performSpacesClick()"),
+               "a press that never fired is the gesture's click")
         suite.expect(spacesServiceCode.contains("SpaceWindowBridge.spaceShortcut(.left)")
                 && spacesServiceCode.contains("SpaceWindowBridge.overviewShortcut(.missionControl)")
                 && spacesServiceCode.contains("MouseSpacesPan("),

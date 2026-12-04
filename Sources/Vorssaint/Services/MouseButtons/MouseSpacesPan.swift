@@ -136,11 +136,17 @@ final class MouseSpacesPan {
     /// Dock progress per point of hand travel.
     private let scale: Double
     private let displayID: CGDirectDisplayID
-    private var locksPointer: Bool
+    /// What each vertical direction opens, and the hand's height above where
+    /// the swipe began (in progress units), so each side can open its own.
+    private let up: MouseSpacesGestureSupport.OverviewChoice
+    private let down: MouseSpacesGestureSupport.OverviewChoice
+    private var handUp = 0.0
 
     /// Starts a pan on the display under the pointer. Nil when that display
     /// or its Spaces cannot be read, so the caller can fall back.
-    init?(axis: MouseSpacesGestureSupport.Axis, locksPointer: Bool) {
+    init?(axis: MouseSpacesGestureSupport.Axis,
+          up: MouseSpacesGestureSupport.OverviewChoice = .missionControl,
+          down: MouseSpacesGestureSupport.OverviewChoice = .appExpose) {
         guard DockSwipe.isAvailable, let displayID = Self.pointerDisplay() else { return nil }
         let bounds = CGDisplayBounds(displayID)
         let span: Double
@@ -160,27 +166,26 @@ final class MouseSpacesPan {
         }
         motion = axis == .horizontal ? .horizontal : .vertical
         self.displayID = displayID
-        self.locksPointer = locksPointer
+        self.up = up
+        self.down = down
         // A pan that starts while the last one still settles takes that very
         // swipe over, so a hand can catch a moving Space and turn it back.
         pan = .init(axis: axis, span: span, room: room, carried: DockSwipeSettle.take(motion: motion))
-        if locksPointer {
-            // The pointer stays put while the motion keeps arriving as deltas.
-            CGAssociateMouseAndMouseCursorPosition(0)
-        }
     }
 
     deinit { end(animated: false) }
 
     /// Hand travel in points, +x right and +y down. Spaces follow the hand
-    /// (right brings the previous Space); Mission Control opens going up.
+    /// (right brings the previous Space); up and down open what each was set to.
     func push(dx: Double, dy: Double) {
-        // The window server ties the pointer back to the mouse when the Space
-        // changes under it, so the lock is asserted again on every move.
-        // ponytail: one window-server call per drag event; re-lock only on
-        // NSWorkspace.activeSpaceDidChange if that ever shows up in a profile.
-        if locksPointer { CGAssociateMouseAndMouseCursorPosition(0) }
-        let progress = (motion == .horizontal ? dx : -dy) * scale
+        let progress: Double
+        if motion == .horizontal {
+            progress = dx * scale
+        } else {
+            let before = MouseSpacesGestureSupport.overviewProgress(handUp: handUp, up: up, down: down)
+            handUp -= dy * scale
+            progress = MouseSpacesGestureSupport.overviewProgress(handUp: handUp, up: up, down: down) - before
+        }
         let displayID = displayID
         let frames = pan.push(progress, now: ProcessInfo.processInfo.systemUptime) {
             Self.spaceState(on: displayID)
@@ -199,11 +204,6 @@ final class MouseSpacesPan {
         case .none: break
         case .post(let frame): DockSwipe.post(frame, motion: motion)
         case .settle(let from, let release): DockSwipeSettle.start(motion: motion, from: from, release: release)
-        }
-        if locksPointer {
-            locksPointer = false
-            CGAssociateMouseAndMouseCursorPosition(1)
-            PointerFadeIn.shared.start()
         }
     }
 
@@ -298,97 +298,5 @@ private final class DockSwipeSettle {
             Thread.sleep(forTimeInterval: MouseSpacesPanSupport.settleFrame)
         }
         Self.slotLock.withLock { if Self.current === self { Self.current = nil } }
-    }
-}
-
-/// Eases the pointer back to full speed after a locked swipe, so a hand still
-/// moving as the swipe ends does not throw it across the screen. A HID tap on
-/// the pointer thread scales each move; it exists only for the fade itself.
-final class PointerFadeIn {
-    static let shared = PointerFadeIn()
-
-    private let lock = NSLock()
-    /// When the fade in force began; nil while none is.
-    private var startedAt: TimeInterval?
-    private var tap: CFMachPort?
-    private var source: CFRunLoopSource?
-    private var stopWork: DispatchWorkItem?
-    /// Pointer thread only: which fade `lastPoint` belongs to, and where the
-    /// fade last put the pointer. Each move is scaled from there.
-    private var following: TimeInterval?
-    private var lastPoint: CGPoint?
-
-    private init() {}
-
-    /// Main thread.
-    func start() {
-        guard MouseSpacesPanSupport.fadeDuration > 0 else { return }
-        lock.withLock { startedAt = ProcessInfo.processInfo.systemUptime }
-        installIfNeeded()
-        stopWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.stop() }
-        stopWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + MouseSpacesPanSupport.fadeDuration + 0.05, execute: work)
-    }
-
-    private func installIfNeeded() {
-        guard lock.withLock({ tap }) == nil else { return }
-        let mask = [CGEventType.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
-            .reduce(CGEventMask(0)) { $0 | CGEventMask(1) << $1.rawValue }
-        guard let created = CGEvent.tapCreate(
-            tap: .cghidEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: mask,
-            callback: { _, type, event, userInfo in
-                guard let userInfo else { return Unmanaged.passUnretained(event) }
-                Unmanaged<PointerFadeIn>.fromOpaque(userInfo).takeUnretainedValue().handle(type: type, event: event)
-                return Unmanaged.passUnretained(event)
-            },
-            userInfo: Unmanaged.passUnretained(self).toOpaque()
-        ), let createdSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, created, 0) else { return }
-        lock.withLock {
-            tap = created
-            source = createdSource
-        }
-        PointerTapRunLoop.add(createdSource)
-        CGEvent.tapEnable(tap: created, enable: true)
-    }
-
-    private func stop() {
-        stopWork = nil
-        let (port, runLoopSource) = lock.withLock { () -> (CFMachPort?, CFRunLoopSource?) in
-            defer {
-                tap = nil
-                source = nil
-                startedAt = nil
-            }
-            return (tap, source)
-        }
-        if let port { CGEvent.tapEnable(tap: port, enable: false) }
-        if let runLoopSource { PointerTapRunLoop.remove(runLoopSource, invalidating: port) }
-    }
-
-    /// Pointer thread. Never blocks.
-    private func handle(type: CGEventType, event: CGEvent) {
-        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            // A fade lasts a quarter of a second; a stalled one is not re-armed.
-            return
-        }
-        guard let started = lock.withLock({ startedAt }) else { return }
-        let speed = MouseSpacesPanSupport.fadeSpeed(elapsed: ProcessInfo.processInfo.systemUptime - started)
-        guard speed < 1 else { return }
-        let reported = event.location
-        let dx = Double(event.getIntegerValueField(.mouseEventDeltaX))
-        let dy = Double(event.getIntegerValueField(.mouseEventDeltaY))
-        // The first move of a fade starts from where the pointer was before it.
-        let from = (following == started ? lastPoint : nil)
-            ?? CGPoint(x: reported.x - dx, y: reported.y - dy)
-        let to = MouseSpacesPanSupport.scaledMove(from: from, to: reported, speed: speed)
-        following = started
-        lastPoint = to
-        event.location = to
-        event.setIntegerValueField(.mouseEventDeltaX, value: Int64((dx * speed).rounded()))
-        event.setIntegerValueField(.mouseEventDeltaY, value: Int64((dy * speed).rounded()))
     }
 }
