@@ -175,6 +175,11 @@ final class MouseSpacesPan {
     /// Hand travel in points, +x right and +y down. Spaces follow the hand
     /// (right brings the previous Space); Mission Control opens going up.
     func push(dx: Double, dy: Double) {
+        // The window server ties the pointer back to the mouse when the Space
+        // changes under it, so the lock is asserted again on every move.
+        // ponytail: one window-server call per drag event; re-lock only on
+        // NSWorkspace.activeSpaceDidChange if that ever shows up in a profile.
+        if locksPointer { CGAssociateMouseAndMouseCursorPosition(0) }
         let progress = (motion == .horizontal ? dx : -dy) * scale
         let displayID = displayID
         let frames = pan.push(progress, now: ProcessInfo.processInfo.systemUptime) {
