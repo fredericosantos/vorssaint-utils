@@ -517,6 +517,8 @@ final class MouseButtonShortcutService: ObservableObject {
             perform(.missionControl)
         case .appExpose:
             perform(.appExpose)
+        case .nothing:
+            break
         }
     }
 

@@ -152,6 +152,7 @@ struct MouseButtonShortcutsSection: View {
                     Text(text.spacesChoiceShortcut).tag(MouseSpacesGestureSupport.ClickChoice.shortcut.rawValue)
                     Text(text.spacesChoiceMissionControl).tag(MouseSpacesGestureSupport.ClickChoice.missionControl.rawValue)
                     Text(text.spacesChoiceAppExpose).tag(MouseSpacesGestureSupport.ClickChoice.appExpose.rawValue)
+                    Text(text.spacesChoiceNone).tag(MouseSpacesGestureSupport.ClickChoice.nothing.rawValue)
                 }
                 .labelsHidden()
                 .fixedSize()

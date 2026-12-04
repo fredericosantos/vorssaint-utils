@@ -177,6 +177,7 @@ enum MouseSpacesGestureSupport {
         case shortcut
         case missionControl
         case appExpose
+        case nothing = "none"
     }
 
     /// The vertical directions and the click, as Settings stores them.

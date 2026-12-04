@@ -137,6 +137,11 @@ enum MouseSpacesGestureTapTests {
         _ = passes(.otherMouseDown, through: exposeClick)
         _ = passes(.otherMouseUp, through: exposeClick)
         suite.expect(exposeClick.actions == [.appExpose], "a click can open App Exposé")
+        defaults.set("none", forKey: DefaultsKey.mouseSpacesGestureClick)
+        let silentClick = service()
+        suite.expect(!passes(.otherMouseDown, through: silentClick) && !passes(.otherMouseUp, through: silentClick)
+                && silentClick.actions.isEmpty && silentClick.posted.isEmpty && silentClick.replayed.isEmpty,
+                     "a click set to nothing is swallowed and does nothing")
         defaults.removeObject(forKey: DefaultsKey.mouseSpacesGestureClick)
         defaults.removeObject(forKey: DefaultsKey.mouseSpacesGestureClickShortcut)
 
